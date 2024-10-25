@@ -1,0 +1,17 @@
+[
+    {
+        "Name": "John Doe",
+        "Month": "January",
+        "Amount": 1000
+    },
+    {
+        "Name": "Jane Smith",
+        "Month": "February",
+        "Amount": 1500
+    },
+    {
+        "Name": "Alice Johnson",
+        "Month": "March",
+        "Amount": 1200
+    }
+]
