@@ -1,7 +1,7 @@
 from flask import Flask, request, jsonify
 from src.data_extraction.pdf_processor import process_pdf
 from src.data_extraction.excel_processor import process_excel
-from src.data_mapping.template_matcher import match_template
+from src.data_mapping.template_key_matcher import match_template
 from src.data_mapping.json_generator import generate_json
 from src.utils.logger import logger
 import os
@@ -17,13 +17,13 @@ def home():
 @app.route('/process-file', methods=['POST'])
 def process_file():
     try:
+
         # Ensure a file is provided
         if 'file' not in request.files:
             logger.warning("No file part in the request")
             return jsonify({"error": "No file part"}), 400
 
         file = request.files['file']
-
         # Check if the file is empty
         if file.filename == '':
             logger.warning("No selected file")
@@ -34,18 +34,18 @@ def process_file():
         temp_dir = tempfile.gettempdir()  # Gets the temporary directory for the current OS
         file_path = os.path.join(temp_dir, file.filename)  # Combine path for cross-platform compatibility
         file.save(file_path)
-
         # Process the file based on its extension
         if file.filename.endswith(".pdf"):
             extracted_data = process_pdf(file_path)
         elif file.filename.endswith(".xlsx"):
+            logger.info("xlsx file")
             extracted_data = process_excel(file_path)
         else:
             logger.warning(f"Unsupported file format: {file.filename}")
             return jsonify({"error": "Unsupported file format"}), 400
         templates = [
-            "Name: {name}, Month: {month}, Amount: {amount}",
-            "Customer: {name}, Billing Month: {month}, Total: {amount}",
+            {"template": "Name: {name}, Month: {month}, Amount: {amount}"},
+            {"template": "Customer: {name}, Billing Month: {month}, Total: {amount}"}
             # Add more template strings as needed
         ]
         logger.info("Input Data: %s", json.dumps(extracted_data, indent=4))
@@ -86,12 +86,14 @@ def process_file():
             logger.warning("No matching template found for the extracted data")
             return jsonify({"error": "No matching template found"}), 400
 
-        json_output = generate_json(extracted_data, template)
+        json_output = generate_json(extracted_data)
         return jsonify({"result": json_output})
 
+
     except Exception as e:
-        logger.error(f"Error in file processing API: {e}", exc_info=True)  # Use exc_info for stack trace
-        return jsonify({"error": "Internal Server Error"}), 500
+        error_message = str(e)  # Get the exception message as a string
+        logger.error(f"Error in file processing API: {error_message}", exc_info=True)  # Log the stack trace
+        return jsonify({"error": "Internal Server Error", "exception": error_message}), 500
 
 
 if __name__ == '__main__':
